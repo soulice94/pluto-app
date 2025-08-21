@@ -41,7 +41,7 @@ const uploadFile = async (file: DocumentPicker.DocumentPickerAsset): Promise<Upl
   }
   formData.append("file", fileContent);
   try {
-    const response = await fetch(`${API_URL}uploadfile/`, {
+    const response = await fetch(`${API_URL}file/upload/`, {
       method: "POST",
       body: formData,
       headers: {

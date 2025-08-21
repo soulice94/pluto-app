@@ -9,7 +9,7 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
-  useAnimatedStyle
+  useAnimatedStyle,
 } from "react-native-reanimated";
 import { Button } from "~/components/ui/button";
 import {
@@ -28,7 +28,7 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from '~/components/ui/select';
+} from "~/components/ui/select";
 import { Progress } from "~/components/ui/progress";
 import { Text } from "~/components/ui/text";
 import { FileInput, RefreshCcw } from "lucide-react-native";
@@ -38,33 +38,49 @@ import fileFilter from "~/action/fileFilterAction";
 import { useRouter } from "expo-router";
 import type { FileFilterStrategy } from "~/action/fileFilterAction";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { API_URL } from "~/action/constants";
 
 type SequenceElement = {
   index: number;
-  setProgressFileStatus: React.Dispatch<React.SetStateAction<string[]>>;
   file: DocumentPicker.DocumentPickerAsset;
   strategy: FileFilterStrategy;
+  status: "pending" | "analyzing" | "completed" | "uploading";
+};
+
+type SequenceFlowParams = SequenceElement & {
+  setSequenceArray: React.Dispatch<React.SetStateAction<SequenceElement[]>>;
 };
 
 const INVALID_INDEX = -1;
+const SPINNER_SIZE = 16;
 
-const sequenceFlow = async ({ index, setProgressFileStatus, file, strategy }: SequenceElement) => {
+const sequenceFlow = async ({
+  index,
+  setSequenceArray,
+  file,
+  strategy,
+}: SequenceFlowParams) => {
+  setSequenceArray((prevArray) => {
+    const newArray = [...prevArray];
+    newArray[index].status = "uploading";
+    return newArray;
+  });
   const uploadFileResponse = await uploadFile(file);
   if (uploadFileResponse) {
-    setProgressFileStatus((prevStatus) => {
-      const newStatus = [...prevStatus];
-      newStatus[index] = "analyzing";
-      return newStatus;
+    setSequenceArray((prevArray) => {
+      const newArray = [...prevArray];
+      newArray[index].status = "analyzing";
+      return newArray;
     });
     const fileFilterResponse = await fileFilter({
       fileUuuid: uploadFileResponse.file_uuid,
       strategy,
     });
     if (fileFilterResponse) {
-      setProgressFileStatus((prevStatus) => {
-        const newStatus = [...prevStatus];
-        newStatus[index] = "completed";
-        return newStatus;
+      setSequenceArray((prevArray) => {
+        const newArray = [...prevArray];
+        newArray[index].status = "completed";
+        return newArray;
       });
     }
   }
@@ -76,8 +92,9 @@ export default function Screen() {
   const [selectedFiles, setSelectedFiles] = React.useState<
     DocumentPicker.DocumentPickerAsset[]
   >([]);
-  const [progressFileStatus, setProgressFileStatus] = React.useState<string[]>([]);
-  const [sequenceArray, setSequenceArray] = React.useState<SequenceElement[]>([]);
+  const [sequenceArray, setSequenceArray] = React.useState<SequenceElement[]>(
+    []
+  );
   const sv = useSharedValue(0);
   const insets = useSafeAreaInsets();
   const contentInsets = {
@@ -86,11 +103,12 @@ export default function Screen() {
     left: 12,
     right: 12,
   };
-  const [selectedStrategy, setSelectedStrategy] = React.useState<FileFilterStrategy>("1");
+  const [selectedStrategy, setSelectedStrategy] =
+    React.useState<FileFilterStrategy>("1");
   React.useEffect(() => {
     sv.value = withRepeat(
       withTiming(1, { duration: 1000, easing: Easing.linear }),
-      -1,
+      -1
     );
   }, []);
   const animatedStyle = useAnimatedStyle(() => {
@@ -116,18 +134,14 @@ export default function Screen() {
             2
           )} KB\nType: ${file.mimeType}`
         );
-        setProgressFileStatus((prevStatus) => [
-          ...prevStatus,
-          "pending",
-        ]);
 
         const sequenceElement: SequenceElement = {
           index: INVALID_INDEX,
-          setProgressFileStatus,
           file,
           strategy: selectedStrategy,
+          status: "pending",
         };
-        
+
         setSequenceArray((prevArray) => {
           const newArray = [...prevArray, sequenceElement];
           newArray[newArray.length - 1].index = newArray.length - 1;
@@ -142,7 +156,9 @@ export default function Screen() {
 
   const testApi = async () => {
     try {
-      const response = await fetch("http://192.168.68.107:8000/");
+      const response = await fetch(`${API_URL}`, {
+        method: "GET",
+      });
       const data = await response.json();
       console.log("API Response:", data);
       Alert.alert("API Response:", JSON.stringify(data));
@@ -151,14 +167,29 @@ export default function Screen() {
     }
   };
 
-  
+  const launchSequenceFlow = async () => {
+    const promises = sequenceArray
+      .map((element, index) => ({ ...element, index, setSequenceArray }))
+      .map((params) => sequenceFlow(params));
+    return Promise.all(promises)
+      .then(() => {
+        console.log("All files processed successfully");
+        Alert.alert("Success", "All files processed successfully");
+      })
+      .catch((error) => {
+        console.error("Error processing files:", error);
+        Alert.alert("Error", "Failed to process files");
+      });
+  };
+
   return (
     <View className="flex-1 p-6">
       <Card>
         <CardHeader>
           <CardTitle>Statement Analyzer</CardTitle>
           <CardDescription>
-            Select the documents you want to analyze for getting useful insights about your expenses.
+            Select the documents you want to analyze for getting useful insights
+            about your expenses.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -177,11 +208,11 @@ export default function Screen() {
           <Button
             className="mt-4"
             variant="outline"
-            onPress={() => {
-              if (selectedFiles.length > 0) {
-                uploadFile(selectedFiles[0]);
-              }
-              // router.push("/result");
+            onPress={async () => {
+              // if (sequenceArray.length > 0) {
+              //   await launchSequenceFlow();
+              // }
+              router.push("/result");
             }}
           >
             <Text className="text-base">Analyze Documents</Text>
@@ -190,32 +221,36 @@ export default function Screen() {
             Select the Strategy
           </Text>
           <Select
+            value={{ value: selectedStrategy, label: `Strategy ${selectedStrategy}` }}
             onValueChange={(updated) => {
               setSelectedStrategy(updated?.value as FileFilterStrategy);
             }}
             defaultValue={{ value: "1", label: "Strategy 1" }}
           >
             <SelectTrigger className="mt-4">
-              <SelectValue placeholder="Select Strategy" />
+              <SelectValue 
+                placeholder="Select Strategy"
+                className={isDarkColorScheme ? "text-white" : "text-black"}
+              />
             </SelectTrigger>
             <SelectContent insets={contentInsets}>
               <SelectGroup>
-                <SelectLabel>Strategy</SelectLabel>
-                <SelectItem value="1" label="Strategy 1">Strategy 1</SelectItem>
-                <SelectItem value="2" label="Strategy 2">Strategy 2</SelectItem>
+                {/* <SelectLabel>Strategy</SelectLabel> */}
+                <SelectItem value="1" label="Strategy 1">
+                  Strategy 1
+                </SelectItem>
+                <SelectItem value="2" label="Strategy 2">
+                  Strategy 2
+                </SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
 
-          <Button
-            className="mt-4"
-            variant="outline"
-            onPress={testApi}
-          >
-            <Text className="text-base">Test API</Text>
+          <Button className="mt-4" variant="outline" onPress={testApi}>
+            <Text className="text-base">Test API {':) lololol 3'}</Text>
           </Button>
 
-          {selectedFiles.map((file, index) => (
+          {sequenceArray.map(({ file, status }, index) => (
             <Animated.View
               key={index}
               entering={FadeInUp}
@@ -228,21 +263,24 @@ export default function Screen() {
                   <Text>Size: {((file.size || 0) / 1024).toFixed(2)} KB</Text>
                   <Text>Type: {file.mimeType}</Text>
                   <View className="mt-4 flex-row items-center gap-2">
-                    {progressFileStatus[index] === "pending" && (
+                    {status === "pending" && (
                       <Text className="text-sm text-gray-500">
                         Pending to analyze...
                       </Text>
                     )}
-                    {progressFileStatus[index] === "analyzing" && (
+                    {status === "analyzing" && (
                       <>
-                        <Text className="text-sm text-gray-500">
-                          Analyzing
-                        </Text>
+                        <Text className="text-sm text-gray-500">Analyzing...</Text>
                         <Animated.View style={[{}, animatedStyle]}>
-                        <RefreshCcw
-                          size={18}
-                          color={'black'}
-                        />
+                          <RefreshCcw size={SPINNER_SIZE} color={isDarkColorScheme ? "white" : "black"} />
+                        </Animated.View>
+                      </>
+                    )}
+                    {status === "uploading" && (
+                      <>
+                        <Text className="text-sm text-gray-500">Uploading...</Text>
+                        <Animated.View style={[{}, animatedStyle]}>
+                          <RefreshCcw size={SPINNER_SIZE} color={isDarkColorScheme ? "white" : "black"} />
                         </Animated.View>
                       </>
                     )}
