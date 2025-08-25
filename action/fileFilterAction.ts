@@ -14,7 +14,7 @@ type FileFilterRequest = {
 };
 
 type FileFilterResponse = {
-  result: string;
+  result: string[];
 };
 
 async function fileFilter(params: FileFilterParams): Promise<FileFilterResponse> {
