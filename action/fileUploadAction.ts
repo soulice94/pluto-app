@@ -21,7 +21,6 @@ const readInternalFile = async (file: DocumentPicker.DocumentPickerAsset) => {
       name: file.name,
     } as any;
   } catch (error) {
-    console.error("Error reading file content:", error);
     Alert.alert("Error", "Failed to read file content");
     throw error;
   }
@@ -29,12 +28,10 @@ const readInternalFile = async (file: DocumentPicker.DocumentPickerAsset) => {
 
 const uploadFile = async (file: DocumentPicker.DocumentPickerAsset): Promise<UploadFileResponse | undefined> => {
   const formData = new FormData();
-  console.log("Preparing to upload file:", file);
   let fileContent: any = file.file;
   if (!fileContent) {
     try {
       fileContent = await readInternalFile(file);
-      console.log("File content read successfully");
     } catch (readError) {
       return;
     }
@@ -53,11 +50,9 @@ const uploadFile = async (file: DocumentPicker.DocumentPickerAsset): Promise<Upl
       throw new Error("Network response was not ok");
     }
     const data: UploadFileResponse = await response.json();
-    console.log("File uploaded successfully:", data);
     Alert.alert("Success", "File uploaded successfully");
     return data;
   } catch (error) {
-    console.error("Error uploading file:", error);
     Alert.alert("Error", "Failed to upload file");
   }
 };

@@ -4,7 +4,6 @@ import * as DocumentPicker from "expo-document-picker";
 import Animated, {
   FadeInUp,
   FadeOutDown,
-  LayoutAnimationConfig,
   Easing,
   useSharedValue,
   withRepeat,
@@ -16,7 +15,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
@@ -25,11 +23,9 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { Progress } from "~/components/ui/progress";
 import { Text } from "~/components/ui/text";
 import { FileInput, RefreshCcw } from "lucide-react-native";
 import { useColorScheme } from "~/lib/useColorScheme";
@@ -126,8 +122,6 @@ export default function Screen() {
       if (!result.canceled && result.assets[0]) {
         const file = result.assets[0];
 
-        console.log("Selected file:", file);
-
         Alert.alert(
           "Document Selected",
           `Name: ${file.name}\nSize: ${((file.size || 0) / 1024).toFixed(
@@ -145,7 +139,6 @@ export default function Screen() {
         dispatch(addSequenceElement(sequenceElement));
       }
     } catch (error) {
-      console.error("Error picking document:", error);
       Alert.alert("Error", "Failed to pick document");
     }
   };
@@ -156,10 +149,9 @@ export default function Screen() {
         method: "GET",
       });
       const data = await response.json();
-      console.log("API Response:", data);
       Alert.alert("API Response:", JSON.stringify(data));
     } catch (error) {
-      console.error("Error fetching API:", error);
+      Alert.alert("Error", "Failed to fetch API");
     }
   };
 
@@ -174,11 +166,9 @@ export default function Screen() {
       .map((params) => sequenceFlow(params));
     return Promise.all(promises)
       .then(() => {
-        console.log("All files processed successfully");
         Alert.alert("Success", "All files processed successfully");
       })
       .catch((error) => {
-        console.error("Error processing files:", error);
         Alert.alert("Error", "Failed to process files");
       });
   };
