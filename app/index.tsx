@@ -143,18 +143,6 @@ export default function Screen() {
     }
   };
 
-  const testApi = async () => {
-    try {
-      const response = await fetch(`${API_URL}`, {
-        method: "GET",
-      });
-      const data = await response.json();
-      Alert.alert("API Response:", JSON.stringify(data));
-    } catch (error) {
-      Alert.alert("Error", "Failed to fetch API");
-    }
-  };
-
   const launchSequenceFlow = async () => {
     const promises = sequence
       .map((element, index) => ({
@@ -239,10 +227,6 @@ export default function Screen() {
               </SelectGroup>
             </SelectContent>
           </Select>
-
-          <Button className="mt-4" variant="outline" onPress={testApi}>
-            <Text className="text-base">Test API {":) lololol xd3"}</Text>
-          </Button>
 
           {sequence.map(({ file, status }, index) => (
             <Animated.View

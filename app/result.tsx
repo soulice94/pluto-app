@@ -16,12 +16,6 @@ import {
   TableRow,
 } from "~/components/ui/table";
 
-const DATA = Array.from({ length: 12 }, (_, i) => ({
-  dayIndex: i,
-  day: uuidv4(),
-  highTmp: 40 + 30 * Math.random(),
-}));
-
 export default function ResultScreen() {
   const appState = useAppState();
   const { sequence } = appState;
@@ -43,10 +37,10 @@ export default function ResultScreen() {
             <TableHeader>
               <TableRow style={{ flexDirection: "row" }}>
                 <TableHead style={{ flex: 3, paddingRight: 8 }}>
-                  <Text className="font-bold">Day</Text>
+                  <Text className="font-bold">Subject</Text>
                 </TableHead>
                 <TableHead style={{ flex: 1, alignItems: "flex-end" }}>
-                  <Text className="font-bold">Temp</Text>
+                  <Text className="font-bold">Amount</Text>
                 </TableHead>
               </TableRow>
             </TableHeader>
